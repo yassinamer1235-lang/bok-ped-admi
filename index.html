@@ -1,466 +1,57 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080d18">
-<title>BOK PEDRO | Update Control</title>
+<title>لوحة الإدارة</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loginScreen" class="login-container">
+  <div class="login-box">
+    <h2>لوحة الإدارة</h2>
+    <input type="email" id="adminEmail" placeholder="البريد الإلكتروني">
+    <input type="password" id="adminPassword" placeholder="كلمة المرور">
+    <button id="loginBtn">دخول</button>
+    <p id="loginError" class="error"></p>
+  </div>
+</div>
+
+<div id="dashboard" class="dashboard hidden">
+  <header>
+    <h1>لوحة الإدارة الشاملة</h1>
+    <button id="logoutBtn">خروج</button>
+  </header>
+  <div class="menu-grid">
+    <button class="menu-btn" data-action="createAccount">➕ فتح حساب جديد</button>
+    <button class="menu-btn" data-action="renewSubscription">🔄 تجديد الاشتراك</button>
+    <button class="menu-btn" data-action="disableUser">🚫 تعطيل مستخدم</button>
+    <button class="menu-btn" data-action="enableUser">✅ تفعيل مستخدم</button>
+    <button class="menu-btn" data-action="usersList">👥 عرض جميع المستخدمين</button>
+    <button class="menu-btn" data-action="requestsList">📋 إدارة الطلبات</button>
+    <button class="menu-btn" data-action="appUpdate">📱 إدارة تحديث التطبيق</button>
+    <button class="menu-btn" data-action="sendMessage">✉️ إرسال رسالة عامة</button>
+    <button class="menu-btn" data-action="manageBalance">💰 إدارة الأرصدة</button>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modalTitle"></h2>
+      <button id="modalClose">×</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#080d18;color:#fff;
- font-family:Arial,Tahoma,sans-serif;
- padding:18px;
-}
-.container{max-width:650px;margin:35px auto}
-.card{
- background:#111b2d;
- border:1px solid #26364d;
- border-radius:20px;
- padding:24px;
- margin-bottom:18px;
-}
-.logo{
- font-size:25px;font-weight:bold;
- color:#168bff;margin-bottom:8px;
-}
-.subtitle{color:#91a5c0;font-size:14px;line-height:1.8}
-h2{font-size:19px;margin-top:0}
-label{
- display:block;margin:18px 0 9px;
- color:#dce9f9;font-size:14px;
-}
-input,textarea{
- width:100%;padding:14px;
- border-radius:11px;
- border:1px solid #30435e;
- background:#091323;color:white;
- font-size:15px;outline:none;
-}
-input:focus,textarea:focus{border-color:#168bff}
-textarea{min-height:145px;resize:vertical;line-height:1.9}
-button{
- width:100%;padding:15px;
- border:0;border-radius:11px;
- background:#168bff;color:white;
- font-size:15px;font-weight:bold;
- margin-top:18px;cursor:pointer;
-}
-button.secondary{background:#26364d}
-button:disabled{opacity:.5}
-.check{
- display:flex;align-items:center;gap:12px;
- background:#091323;padding:15px;
- border-radius:11px;margin-top:12px;
-}
-.check input{width:20px;height:20px;accent-color:#168bff}
-.check label{margin:0;flex:1}
-#dashboard{display:none}
-#status,#loginStatus{
- margin-top:16px;font-size:14px;
- line-height:1.9;overflow-wrap:anywhere;
-}
-.small{font-size:12px;color:#8196b2;line-height:1.8}
-.divider{height:1px;background:#26364d;margin:22px 0}
-.section-title{color:#168bff;font-weight:bold;margin-top:20px}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<!-- LOGIN -->
-
-<div class="card" id="login">
-
-<div class="logo">BOK PEDRO</div>
-<div class="subtitle">لوحة التحكم بإعدادات تحديث التطبيق</div>
-
-<div class="divider"></div>
-
-<label>البريد الإلكتروني للمدير</label>
-<input type="email" id="email" placeholder="Admin Email">
-
-<label>كلمة المرور</label>
-<input type="password" id="password" placeholder="Password">
-
-<button id="loginBtn" onclick="loginAdmin()">تسجيل الدخول</button>
-
-<div id="loginStatus"></div>
-
-</div>
-
-<!-- DASHBOARD -->
-
-<div id="dashboard">
-
-<div class="card">
-
-<div class="logo">BOK PEDRO</div>
-<div class="subtitle">إدارة التحديثات والتحكم في وصول المستخدمين</div>
-
-<div class="divider"></div>
-
-<div class="section-title">التحكم العام</div>
-
-<div class="check">
-<input type="checkbox" id="enabled">
-<label for="enabled">تفعيل فحص التحديث</label>
-</div>
-
-<div class="check">
-<input type="checkbox" id="force_update">
-<label for="force_update">فرض التحديث الإجباري</label>
-</div>
-
-<label>الحد الأدنى للإصدار minimum_version</label>
-<input type="number" id="minimum_version" min="0" step="1">
-
-<p class="small">
-الإصدارات الأقل من هذا الرقم سيتم رفضها إذا كان كود التطبيق يطبق هذا الشرط.
-</p>
-
-<label>أحدث إصدار latest_version</label>
-<input type="number" id="latest_version" min="0" step="1">
-
-<p class="small">
-رقم الإصدار الذي يقارن به التطبيق الإصدار المثبت لتحديد وجود تحديث إجباري.
-</p>
-
-<div class="divider"></div>
-
-<div class="section-title">رسالة المستخدم</div>
-
-<label>رسالة التحديث أو الصيانة</label>
-<textarea id="message"></textarea>
-
-<div class="divider"></div>
-
-<div class="section-title">بيانات الإصدار القديمة</div>
-
-<label>رابط التطبيق apkUrl</label>
-<input type="text" id="apkUrl">
-
-<label>رقم الإصدار version</label>
-<input type="text" id="version">
-
-<label>رقم Version Code</label>
-<input type="number" id="versionCode" min="0" step="1">
-
-<button id="saveBtn" onclick="saveSettings()">حفظ التعديلات</button>
-
-<button class="secondary" onclick="loadSettings()">إعادة تحميل البيانات</button>
-
-<button class="secondary" onclick="logoutAdmin()">تسجيل الخروج</button>
-
-<div id="status"></div>
-
-</div>
-</div>
-
-</div>
-
-<script>
-
-// ==========================================
-// FIREBASE CONFIG - BOK-PED
-// ==========================================
-
-var firebaseConfig = {
- apiKey: "AIzaSyDnvmRTgZl1p325V3TmCjIH-PnPfjJPPpk",
- authDomain: "bok-ped.firebaseapp.com",
- databaseURL: "https://bok-ped-default-rtdb.firebaseio.com",
- projectId: "bok-ped",
- storageBucket: "bok-ped.firebasestorage.app",
- messagingSenderId: "812838230843",
- appId: "1:812838230843:web:f3bd5f59343db42b52b51e",
- measurementId: "G-26SMZR0QCC"
-};
-
-firebase.initializeApp(firebaseConfig);
-
-var auth = firebase.auth();
-var db = firebase.database();
-
-// ==========================================
-// ADMIN UID
-// ==========================================
-
-var ADMIN_UID = "zuwXPgS4TPYF5GyAYEPEOrsYV0z1";
-
-// ==========================================
-// DATABASE PATH
-// ==========================================
-
-var updateRef = db.ref("app_update");
-
-// ==========================================
-// LOGIN
-// ==========================================
-
-function loginAdmin(){
-
- var email = document.getElementById("email").value.trim();
- var password = document.getElementById("password").value;
- var btn = document.getElementById("loginBtn");
-
- if(!email || !password){
-   document.getElementById("loginStatus").innerText =
-   "يرجى إدخال البريد الإلكتروني وكلمة المرور";
-   return;
- }
-
- btn.disabled = true;
- btn.innerText = "جارٍ تسجيل الدخول...";
-
- auth.signInWithEmailAndPassword(email,password)
- .then(function(result){
-
-   if(result.user.uid !== ADMIN_UID){
-     return auth.signOut().then(function(){
-       throw new Error("هذا الحساب غير مصرح له بإدارة النظام");
-     });
-   }
-
-   showDashboard();
-
- })
- .catch(function(error){
-
-   document.getElementById("loginStatus").innerText =
-   "فشل تسجيل الدخول: " + error.message;
-
- })
- .then(function(){
-
-   btn.disabled = false;
-   btn.innerText = "تسجيل الدخول";
-
- },function(){
-
-   btn.disabled = false;
-   btn.innerText = "تسجيل الدخول";
-
- });
-
-}
-
-// ==========================================
-// SHOW DASHBOARD
-// ==========================================
-
-function showDashboard(){
-
- var user = auth.currentUser;
-
- if(!user || user.uid !== ADMIN_UID){
-   auth.signOut();
-   return;
- }
-
- document.getElementById("login").style.display = "none";
- document.getElementById("dashboard").style.display = "block";
-
- loadSettings();
-
-}
-
-// ==========================================
-// AUTH STATE
-// ==========================================
-
-auth.onAuthStateChanged(function(user){
-
- if(user){
-
-   if(user.uid === ADMIN_UID){
-     showDashboard();
-   }else{
-     auth.signOut();
-   }
-
- }else{
-
-   document.getElementById("dashboard").style.display = "none";
-   document.getElementById("login").style.display = "block";
-
- }
-
-});
-
-// ==========================================
-// LOAD SETTINGS
-// ==========================================
-
-function loadSettings(){
-
- document.getElementById("status").innerText =
- "جارٍ تحميل البيانات...";
-
- updateRef.once("value")
- .then(function(snapshot){
-
-   var data = snapshot.val() || {};
-
-   document.getElementById("enabled").checked =
-   data.enabled === true;
-
-   document.getElementById("force_update").checked =
-   data.force_update === true;
-
-   document.getElementById("minimum_version").value =
-   data.minimum_version != null ? data.minimum_version : 0;
-
-   document.getElementById("latest_version").value =
-   data.latest_version != null ? data.latest_version :
-   (data.versionCode != null ? data.versionCode : 1);
-
-   document.getElementById("message").value =
-   data.message || "";
-
-   document.getElementById("apkUrl").value =
-   data.apkUrl || "";
-
-   document.getElementById("version").value =
-   data.version != null ? data.version : "";
-
-   document.getElementById("versionCode").value =
-   data.versionCode != null ? data.versionCode : 1;
-
-   document.getElementById("status").innerText =
-   "تم تحميل إعدادات التطبيق بنجاح";
-
- })
- .catch(function(error){
-
-   document.getElementById("status").innerText =
-   "خطأ في تحميل البيانات: " + error.message;
-
- });
-
-}
-
-// ==========================================
-// SAVE SETTINGS
-// ==========================================
-
-function saveSettings(){
-
- var user = auth.currentUser;
-
- if(!user || user.uid !== ADMIN_UID){
-   alert("غير مصرح لك بالحفظ");
-   return;
- }
-
- var minimum = Number(
- document.getElementById("minimum_version").value
- );
-
- var latest = Number(
- document.getElementById("latest_version").value
- );
-
- var versionCode = Number(
- document.getElementById("versionCode").value
- );
-
- if(!Number.isSafeInteger(minimum) || minimum < 0){
-   alert("قيمة minimum_version غير صحيحة");
-   return;
- }
-
- if(!Number.isSafeInteger(latest) || latest < 0){
-   alert("قيمة latest_version غير صحيحة");
-   return;
- }
-
- if(!Number.isSafeInteger(versionCode) || versionCode < 0){
-   alert("قيمة versionCode غير صحيحة");
-   return;
- }
-
- var data = {
-
-   enabled: document.getElementById("enabled").checked,
-
-   minimum_version: minimum,
-
-   latest_version: latest,
-
-   force_update: document.getElementById("force_update").checked,
-
-   message: document.getElementById("message").value,
-
-   apkUrl: document.getElementById("apkUrl").value.trim(),
-
-   version: document.getElementById("version").value.trim(),
-
-   versionCode: versionCode,
-
-   updatedAt: firebase.database.ServerValue.TIMESTAMP,
-
-   updatedBy: user.uid
-
- };
-
- var btn = document.getElementById("saveBtn");
-
- btn.disabled = true;
- btn.innerText = "جارٍ الحفظ...";
-
- document.getElementById("status").innerText =
- "جارٍ حفظ البيانات في Firebase...";
-
- updateRef.update(data)
- .then(function(){
-
-   document.getElementById("status").innerText =
-   "تم حفظ التعديلات بنجاح. الحقول القديمة الأخرى محفوظة.";
-
- })
- .catch(function(error){
-
-   document.getElementById("status").innerText =
-   "فشل الحفظ: " + error.message;
-
- })
- .then(function(){
-
-   btn.disabled = false;
-   btn.innerText = "حفظ التعديلات";
-
- },function(){
-
-   btn.disabled = false;
-   btn.innerText = "حفظ التعديلات";
-
- });
-
-}
-
-// ==========================================
-// LOGOUT
-// ==========================================
-
-function logoutAdmin(){
-
- auth.signOut().then(function(){
-
-   document.getElementById("dashboard").style.display = "none";
-   document.getElementById("login").style.display = "block";
-
- });
-
-}
-
-</script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
